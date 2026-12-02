@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Partager mes titres likés</title>
+<style>
+  :root { --bg:#fafafa; --fg:#1b1b1b; --muted:#666; --card:#fff; --line:#e3e3e3; --accent:#1db954; --err:#c0392b; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#121212; --fg:#eee; --muted:#aaa; --card:#1e1e1e; --line:#333; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:1.5rem; margin:0 0 8px; }
+  .lead { color:var(--muted); margin:0 0 24px; }
+  ol { padding:0; list-style:none; counter-reset:s; }
+  li.step { counter-increment:s; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 16px 16px 56px; margin:0 0 12px; position:relative; }
+  li.step::before { content:counter(s); position:absolute; left:16px; top:16px; width:28px; height:28px; border-radius:50%; background:var(--accent); color:#000; font-weight:700; display:grid; place-items:center; }
+  li.step ul { margin:8px 0 0; padding-left:18px; }
+  code, .box { font-family:ui-monospace, Consolas, monospace; font-size:.9rem; }
+  .copyrow { display:flex; gap:8px; margin-top:6px; }
+  .box { flex:1; min-width:0; overflow-wrap:anywhere; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px; }
+  button, .btn { background:var(--accent); color:#000; border:0; border-radius:999px; padding:10px 18px; font-weight:700; font-size:1rem; cursor:pointer; text-decoration:none; display:inline-block; }
+  button.small { padding:6px 12px; font-size:.85rem; }
+  input { width:100%; box-sizing:border-box; font:inherit; padding:10px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--fg); margin:8px 0; }
+  .msg { padding:16px; border-radius:12px; background:var(--card); border:1px solid var(--line); }
+  .err { color:var(--err); }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <section id="guide">
+    <h1>Partager tes titres likés Spotify</h1>
+    <p class="lead">Environ 5 minutes, une seule fois. Ça donne un accès en <b>lecture seule</b> à tes titres likés, rien d'autre : pas d'écriture, pas de playlists, pas de mot de passe partagé. Tu peux le retirer quand tu veux dans ton compte Spotify, rubrique « Gérer les applis ».</p>
+    <ol>
+      <li class="step">Ouvre <a class="btn" href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">le tableau de bord Spotify</a> et connecte-toi avec ton compte Spotify habituel. La première fois, accepte les conditions ; s'il demande de vérifier ton e-mail, clique le lien reçu puis reviens.</li>
+      <li class="step">Clique <b>Create app</b> et remplis :
+        <ul>
+          <li><b>App name</b> : <code>Likes partagés</code></li>
+          <li><b>App description</b> : <code>Partage de mes titres likés</code></li>
+          <li><b>Redirect URIs</b> : colle cette adresse, puis clique <b>Add</b>
+            <div class="copyrow"><span class="box" id="redir"></span><button class="small" data-copy="redir">Copier</button></div></li>
+          <li>Coche <b>Web API</b>, coche la case des conditions, puis <b>Save</b>.</li>
+        </ul>
+      </li>
+      <li class="step">Sur la page de l'app, copie le <b>Client ID</b> (une suite de 32 caractères) et colle-le ici :
+        <input id="cid" autocomplete="off" spellcheck="false" placeholder="Client ID">
+        <button id="go">Autoriser</button>
+        <p id="cidErr" class="err hidden">Ça ne ressemble pas à un Client ID : 32 caractères, chiffres et lettres de a à f.</p>
+      </li>
+      <li class="step">Spotify te demande l'autorisation : clique <b>Accepter</b>. Tu reviens ici, et c'est fini.</li>
+    </ol>
+  </section>
+
+  <section id="result" class="hidden">
+    <h1 id="rTitle">Vérification…</h1>
+    <div class="msg" id="rBody">Un instant.</div>
+  </section>
+</main>
+<script>
+const CFG = {"topic": "likes-wE-CkPhyIgjvAs4uV_v4rSzMX2P9Xo-b", "jwk": {"kty": "RSA", "n": "yrZNhJLlmiP_0reezROx-QC_DFdYV7JQEaXr05Us7mZzOzYpoIpi3Z7_lhZROJHS-R5AjDt-EaJOfXvU9bSPxvIJzkKLwLed7EnXjhM1utU-bqgCj1q4VbD5fQnIvVIJH_QW8918VUg8CK0_Kqer6AD_rVjHdt2-fV3dfFRnUSMxDJyNhI9-fXgJdqjXTclyoDdQ43-Z6Ywa2IDafWZY9x4StxUQJIRq-vfc-Dmjda7EPowqnnD_WVo3FjQ4AFOqGWOqS8ubgg-aoITAAb2JUoRnzJMrRuoAtODKOfEP4RqUwGfi00Y_qhSbsfhgRw5iMKI1D6rCRlVkDtfaIb4z9Q", "e": "AQAB", "alg": "RSA-OAEP-256", "ext": true}};
+const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, "");
+const $ = (id) => document.getElementById(id);
+$("redir").textContent = REDIRECT;
+
+document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", async () => {
+  await navigator.clipboard.writeText($(b.dataset.copy).textContent);
+  b.textContent = "Copié";
+  setTimeout(() => (b.textContent = "Copier"), 1500);
+}));
+
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const rand = (n) => b64u(crypto.getRandomValues(new Uint8Array(n)));
+
+$("go").addEventListener("click", async () => {
+  const cid = $("cid").value.trim();
+  if (!/^[0-9a-f]{32}$/i.test(cid)) { $("cidErr").classList.remove("hidden"); return; }
+  const verifier = rand(64), state = rand(16);
+  const challenge = b64u(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  sessionStorage.setItem("ls", JSON.stringify({ cid, verifier, state }));
+  location.href = "https://accounts.spotify.com/authorize?" + new URLSearchParams({
+    response_type: "code", client_id: cid, scope: "user-library-read", redirect_uri: REDIRECT,
+    code_challenge_method: "S256", code_challenge: challenge, state, show_dialog: "true",
+  });
+});
+
+function show(title, html, isErr) {
+  $("guide").classList.add("hidden");
+  $("result").classList.remove("hidden");
+  $("rTitle").textContent = title;
+  $("rBody").innerHTML = html;
+  if (isErr) $("rBody").classList.add("err");
+}
+
+async function encrypt(payload) {
+  const pub = await crypto.subtle.importKey("jwk", CFG.jwk, { name: "RSA-OAEP", hash: "SHA-256" }, false, ["encrypt"]);
+  const aes = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const c = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, aes, new TextEncoder().encode(JSON.stringify(payload)));
+  const k = await crypto.subtle.encrypt({ name: "RSA-OAEP" }, pub, await crypto.subtle.exportKey("raw", aes));
+  return JSON.stringify({ k: b64(k), iv: b64(iv), c: b64(c) });
+}
+
+async function finish(params) {
+  const saved = JSON.parse(sessionStorage.getItem("ls") || "null");
+  history.replaceState(null, "", REDIRECT);
+  if (params.get("error")) return show("Autorisation annulée", "Spotify n'a pas donné l'accès (" + params.get("error") + "). Recharge la page pour réessayer.", true);
+  if (!saved || saved.state !== params.get("state")) return show("Session perdue", "Recharge la page et recommence à l'étape 3, dans le même onglet.", true);
+  show("Vérification…", "Un instant.");
+  try {
+    const tr = await fetch("https://accounts.spotify.com/api/token", { method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ grant_type: "authorization_code", code: params.get("code"),
+        redirect_uri: REDIRECT, client_id: saved.cid, code_verifier: saved.verifier }) });
+    const tok = await tr.json();
+    if (!tr.ok) throw new Error("jeton refusé : " + (tok.error_description || tok.error || tr.status));
+    const lr = await fetch("https://api.spotify.com/v1/me/tracks?limit=1", { headers: { Authorization: "Bearer " + tok.access_token } });
+    if (!lr.ok) throw new Error("lecture des likés refusée (" + lr.status + ") : " + (await lr.text()).slice(0, 200));
+    const total = (await lr.json()).total;
+    const blob = await encrypt({ client_id: saved.cid, refresh_token: tok.refresh_token, total });
+    sessionStorage.removeItem("ls");
+    let sent = false;
+    try { sent = (await fetch("https://ntfy.sh/" + CFG.topic, { method: "POST", body: blob })).ok; } catch (e) {}
+    if (sent) return show("C'est fini, merci !", "<b>" + total + "</b> titres likés trouvés. L'accès est parti, chiffré. Tu peux fermer cette page, tu n'as plus rien à faire.");
+    const code = btoa(blob);
+    show("Presque fini", "<b>" + total + "</b> titres likés trouvés, mais l'envoi automatique a échoué. Copie ce code et envoie-le-moi par message :" +
+      '<div class="copyrow"><span class="box" id="fallback">' + code + '</span><button class="small" data-copy="fallback">Copier</button></div>');
+    document.querySelector('[data-copy="fallback"]').addEventListener("click", async (ev) => {
+      await navigator.clipboard.writeText(code); ev.target.textContent = "Copié"; });
+  } catch (e) {
+    show("Ça a coincé", "Erreur : " + String(e.message || e).replace(/</g, "&lt;") + "<br><br>Envoie-moi une capture de cette page.", true);
+  }
+}
+
+const params = new URLSearchParams(location.search);
+if (params.has("code") || params.has("error")) finish(params);
+</script>
+</body>
+</html>
